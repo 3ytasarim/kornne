@@ -70,6 +70,14 @@ describe("analytics configuration (env only, off by default)", () => {
     expect(analyticsConfig({ ANALYTICS_ENABLED: "true", ANALYTICS_GA4_MEASUREMENT_ID: "G-ABCDEF1234" })).toMatchObject({ enabled: true, mode: "gtag", id: "G-ABCDEF1234" });
     expect(analyticsConfig({ ANALYTICS_ENABLED: "true", ANALYTICS_GA4_MEASUREMENT_ID: "G-ABCDEF1234", ANALYTICS_GTM_CONTAINER_ID: "GTM-ABC1234" }).mode).toBe("gtm");
   });
+  it("Google Ads id: alone runs on gtag.js, next to GA4 it is an extra target; malformed ids are rejected", () => {
+    expect(analyticsConfig({ ANALYTICS_ENABLED: "true", ANALYTICS_GOOGLE_ADS_ID: "AW-946234179" })).toMatchObject({ enabled: true, mode: "gtag", id: "AW-946234179", adsId: "AW-946234179" });
+    expect(analyticsConfig({ ANALYTICS_ENABLED: "true", ANALYTICS_GA4_MEASUREMENT_ID: "G-ABCDEF1234", ANALYTICS_GOOGLE_ADS_ID: "AW-946234179" })).toMatchObject({ mode: "gtag", id: "G-ABCDEF1234", adsId: "AW-946234179" });
+    expect(analyticsConfig({ ANALYTICS_GOOGLE_ADS_ID: "AW-946234179" })).toMatchObject({ enabled: false, adsId: null });
+    const bad = analyticsConfig({ ANALYTICS_ENABLED: "true", ANALYTICS_GOOGLE_ADS_ID: "AW-<script>" });
+    expect(bad).toMatchObject({ enabled: false, adsId: null });
+    expect(bad.problems[0]).toMatch(/ANALYTICS_GOOGLE_ADS_ID/);
+  });
   it("Search Console token only when set and well-formed", () => {
     expect(siteVerificationToken({})).toBeNull();
     expect(siteVerificationToken({ GOOGLE_SITE_VERIFICATION: "<script>" })).toBeNull();
@@ -89,5 +97,11 @@ describe("Content-Security-Policy", () => {
     expect(on).toContain("script-src 'self' 'unsafe-inline' https://www.googletagmanager.com");
     expect(on).toContain("connect-src 'self' https://*.google-analytics.com");
     expect(analyticsCspHosts(analyticsConfig({})).script).toEqual([]);
+    expect(on).toContain("frame-src 'none'");
+    expect(on).not.toContain("doubleclick");
+    const ads = buildCsp({ NODE_ENV: "production", ANALYTICS_ENABLED: "true", ANALYTICS_GOOGLE_ADS_ID: "AW-946234179" });
+    expect(ads).toContain("https://www.googleadservices.com");
+    expect(ads).toContain("frame-src https://td.doubleclick.net https://www.googletagmanager.com");
+    expect(ads).toContain("frame-ancestors 'none'");
   });
 });

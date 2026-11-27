@@ -35,7 +35,7 @@ export default async function AnalyticsPage() {
     <>
       <PageHeader title="Analitik, Tag Manager ve Search Console" description="Ölçüm altyapısı hazır; Google hesaplarına bağlantı müşterinin mevcut hesaplarıyla, onaydan sonra kurulur. Bu ekran ziyaretçi sayısı göstermez: veriler Google tarafında tutulur ve burada sentetik metrik üretilmez." actions={<ModuleState state={c.enabled ? "partial" : "prep"} title={c.enabled ? "Yapılandırıldı — veri akışı doğrulanmadı" : "BAĞLI DEĞİL"} />} />
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Analitik" value={c.enabled ? (c.mode === "gtm" ? "Tag Manager" : "GA4 (gtag)") : "Kapalı"} tone={c.enabled ? "warning" : "neutral"} hint={c.enabled ? "DebugView ile doğrulanmalı" : "ANALYTICS_ENABLED kapalı"} />
+        <StatCard label="Analitik" value={c.enabled ? `${c.mode === "gtm" ? "Tag Manager" : c.id === c.adsId ? "Google Ads (gtag)" : "GA4 (gtag)"}${c.adsId && c.id !== c.adsId ? " + Google Ads" : ""}` : "Kapalı"} tone={c.enabled ? "warning" : "neutral"} hint={c.enabled ? "DebugView ile doğrulanmalı" : "ANALYTICS_ENABLED kapalı"} />
         <StatCard label="Search Console doğrulama etiketi" value={gsc ? "Tanımlı" : "Yok"} hint={gsc ? (isIndexable() ? "Meta etiket yayında" : "Ortam noindex") : "GOOGLE_SITE_VERIFICATION"} />
         <StatCard label="Çerez metni" value={c.legalApproved ? "Onaylı" : "Taslak"} tone={c.legalApproved ? "success" : "warning"} hint="Hukuki onay gerekli" />
         <StatCard label="Ticari olaylar" value="Kapalı" hint="purchase / begin_checkout gönderilmez" />
@@ -52,6 +52,7 @@ export default async function AnalyticsPage() {
               ["Mod", "Temel (basic): seçimden önce Google betiği YÜKLENMEZ; reddedilirse hiç yüklenmez"],
               ["Varsayılan", "analytics_storage, ad_storage, ad_user_data, ad_personalization = denied"],
               ["Kabul sonrası", "default(denied) → update(seçim) → yapılandırma; reklam sinyalleri yalnız “Pazarlama” seçilirse"],
+              ["Google Ads", c.adsId ? `${c.adsId} · etiket yalnız “Pazarlama” izniyle yüklenir` : "Tanımlı değil (ANALYTICS_GOOGLE_ADS_ID)"],
               ["Çerez", `${CONSENT_COOKIE} · sürüm ${CONSENT_VERSION} · ${CONSENT_MAX_AGE_DAYS} gün · SameSite=Lax`],
               ["Tercih değişikliği", "Footer › Çerez tercihleri; geri çekilince _ga çerezleri silinir"],
             ]}

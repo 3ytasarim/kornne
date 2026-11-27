@@ -18,7 +18,7 @@ export function buildCsp(env: Partial<Record<string, string | undefined>> = proc
     "img-src": ["'self'", "data:", "blob:", ...a.img],
     "font-src": ["'self'", "data:"],
     "connect-src": ["'self'", ...a.connect, ...(dev ? ["ws:"] : [])],
-    "frame-src": ["'none'"],
+    "frame-src": a.frame.length ? a.frame : ["'none'"],
     "frame-ancestors": ["'none'"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
