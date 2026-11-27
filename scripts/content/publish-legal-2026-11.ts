@@ -6,6 +6,8 @@
  *     14-day withdrawal, card + bank transfer payment) — replaces the legacy template (Law 4077, placeholders)
  *   - Return & Refund Policy: refund paragraph (en/de/fr/ru/ar) now covers card refunds
  *   - footer menu labels of Shipping / Privacy in every language
+ *   - 27.11.2026: Privacy Policy gains a "Cookies and advertising (Google)" section (Google Analytics + Google Ads
+ *     remarketing, consent-based) in all six languages; pages already carrying the 17.11 text are updated too
  * Texts: content/legal-2026-11/*.html. Written through the CMS service (revision + publish + audit log), so every
  * previous version stays in the page history and can be restored in Admin › İçerik.
  * Safety: an existing text is replaced only if the live published text is still the one this change was written
@@ -37,10 +39,12 @@ const LEGAL_REF = arg("legal-ref")?.trim() ?? "";
 const sha = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 const file = (name: string) => readFileSync(join(DIR, name), "utf8").trim();
 
-type Full = { key: string; locale: Locale; file: string; title?: string; slug?: string; seoTitle?: string; seoDescription?: string; baseline?: string };
+type Full = { key: string; locale: Locale; file: string; title?: string; slug?: string; seoTitle?: string; seoDescription?: string; baseline?: string; previous?: string[] };
 type Replace = { key: string; locale: Locale; old: string; new: string };
 
 // baseline = hash of the live text this change was written against (only for texts that already exist)
+// previous = hashes of earlier versions published by this script (17.11 privacy texts), which may be replaced as well
+const PRIVACY_17_11: Record<string, string> = { en: "62bcf1452c0f3c79", tr: "9e1643f4fa36f7ea", de: "462a09bf097c57fa", fr: "c7daad86aeb4e397", ru: "3d9c9d22dd0f1b18", ar: "582af2b61cc6e602" };
 const FULL: Full[] = [
   { key: "shipping-policy", locale: "en", file: "shipping-policy.en.html", baseline: "652831f7b9d9e24b", seoDescription: "Orders within Türkiye have no separate shipping charge; orders abroad ship from Kocaeli for a flat USD 100 per order. Import duties are paid by the buyer." },
   { key: "shipping-policy", locale: "tr", file: "shipping-policy.tr.html", title: "Teslimat Koşulları", slug: "teslimat-kosullari", seoDescription: "Teslimat koşulları: Türkiye içi teslimat, yurt dışına sipariş başına sabit 100 USD, gümrük vergileri, teslim süreleri ve taşıma hasarı bildirimi." },
@@ -48,12 +52,12 @@ const FULL: Full[] = [
   { key: "shipping-policy", locale: "fr", file: "shipping-policy.fr.html", title: "Politique de livraison", slug: "politique-de-livraison", seoDescription: "Livraison KORNNE : commandes en Turquie, frais forfaitaires de 100 USD par commande à l’export, droits de douane, délais et signalement des dommages." },
   { key: "shipping-policy", locale: "ru", file: "shipping-policy.ru.html", title: "Политика доставки", slug: "politika-dostavki", seoDescription: "Доставка KORNNE: заказы по Турции, фиксированная плата 100 USD за заказ при отправке за рубеж, таможенные платежи, сроки и повреждения при перевозке." },
   { key: "shipping-policy", locale: "ar", file: "shipping-policy.ar.html", title: "سياسة الشحن", slug: "shipping-policy", seoDescription: "شحن KORNNE: الطلبات داخل تركيا، رسوم شحن ثابتة USD 100 لكل طلب للخارج، الرسوم الجمركية، مدد التسليم والإبلاغ عن التلف أثناء النقل." },
-  { key: "privacy-policy", locale: "en", file: "privacy-policy.en.html", baseline: "d7e06d8e19c0d62b" },
-  { key: "privacy-policy", locale: "tr", file: "privacy-policy.tr.html", title: "Gizlilik Politikası", slug: "gizlilik-politikasi", seoDescription: "Mezbaha Teknolojileri (KORNNE) kişisel verileri nasıl işler: toplanan veriler, amaçlar, kartla ödeme güvenliği, paylaşım, saklama süresi ve haklarınız." },
-  { key: "privacy-policy", locale: "de", file: "privacy-policy.de.html", title: "Datenschutzerklärung", slug: "datenschutzerklaerung", seoDescription: "Wie KORNNE (Mezbaha Teknolojileri) personenbezogene Daten gemäß KVKK und DSGVO verarbeitet: Datenarten, Zwecke, Weitergabe, Aufbewahrung und Ihre Rechte." },
-  { key: "privacy-policy", locale: "fr", file: "privacy-policy.fr.html", title: "Politique de confidentialité", slug: "politique-de-confidentialite", seoDescription: "Comment KORNNE (Mezbaha Teknolojileri) traite vos données personnelles selon la KVKK et le RGPD : données collectées, finalités, partage, durées et droits." },
-  { key: "privacy-policy", locale: "ru", file: "privacy-policy.ru.html", title: "Политика конфиденциальности", slug: "politika-konfidencialnosti", seoDescription: "Как KORNNE (Mezbaha Teknolojileri) обрабатывает персональные данные согласно KVKK и GDPR: состав данных, цели, передача, сроки хранения и ваши права." },
-  { key: "privacy-policy", locale: "ar", file: "privacy-policy.ar.html", title: "سياسة الخصوصية", slug: "privacy-policy", seoDescription: "كيف تعالج KORNNE (Mezbaha Teknolojileri) بياناتك الشخصية وفق KVKK وGDPR: البيانات المجمعة والأغراض والمشاركة ومدة الاحتفاظ وحقوقك." },
+  { key: "privacy-policy", locale: "en", file: "privacy-policy.en.html", previous: [PRIVACY_17_11.en!], baseline: "d7e06d8e19c0d62b" },
+  { key: "privacy-policy", locale: "tr", file: "privacy-policy.tr.html", previous: [PRIVACY_17_11.tr!], title: "Gizlilik Politikası", slug: "gizlilik-politikasi", seoDescription: "Mezbaha Teknolojileri (KORNNE) kişisel verileri nasıl işler: toplanan veriler, amaçlar, kartla ödeme güvenliği, paylaşım, saklama süresi ve haklarınız." },
+  { key: "privacy-policy", locale: "de", file: "privacy-policy.de.html", previous: [PRIVACY_17_11.de!], title: "Datenschutzerklärung", slug: "datenschutzerklaerung", seoDescription: "Wie KORNNE (Mezbaha Teknolojileri) personenbezogene Daten gemäß KVKK und DSGVO verarbeitet: Datenarten, Zwecke, Weitergabe, Aufbewahrung und Ihre Rechte." },
+  { key: "privacy-policy", locale: "fr", file: "privacy-policy.fr.html", previous: [PRIVACY_17_11.fr!], title: "Politique de confidentialité", slug: "politique-de-confidentialite", seoDescription: "Comment KORNNE (Mezbaha Teknolojileri) traite vos données personnelles selon la KVKK et le RGPD : données collectées, finalités, partage, durées et droits." },
+  { key: "privacy-policy", locale: "ru", file: "privacy-policy.ru.html", previous: [PRIVACY_17_11.ru!], title: "Политика конфиденциальности", slug: "politika-konfidencialnosti", seoDescription: "Как KORNNE (Mezbaha Teknolojileri) обрабатывает персональные данные согласно KVKK и GDPR: состав данных, цели, передача, сроки хранения и ваши права." },
+  { key: "privacy-policy", locale: "ar", file: "privacy-policy.ar.html", previous: [PRIVACY_17_11.ar!], title: "سياسة الخصوصية", slug: "privacy-policy", seoDescription: "كيف تعالج KORNNE (Mezbaha Teknolojileri) بياناتك الشخصية وفق KVKK وGDPR: البيانات المجمعة والأغراض والمشاركة ومدة الاحتفاظ وحقوقك." },
   { key: "mesafeli-satis-sozlesmesi", locale: "en", file: "mesafeli-satis-sozlesmesi.en.html", title: "Distance Sales Agreement", slug: "distance-sales-agreement", seoTitle: "Distance Sales Agreement", seoDescription: "Distance Sales Agreement for orders on kornne.com: parties, prices, card and bank transfer payment, delivery, 14-day withdrawal, warranty and disputes." },
   { key: "mesafeli-satis-sozlesmesi", locale: "tr", file: "mesafeli-satis-sozlesmesi.tr.html", baseline: "9e5d1d1b9022a910", seoTitle: "Mesafeli Satış Sözleşmesi", seoDescription: "kornne.com siparişleri için mesafeli satış sözleşmesi: taraflar, fiyat, kartla ve havaleyle ödeme, teslimat, 14 gün cayma hakkı, garanti ve uyuşmazlıklar." },
 ];
@@ -130,11 +134,12 @@ async function main() {
         report.push(`${label}: zaten güncel`);
         continue;
       }
-      if (t && f.baseline && live !== null && sha(live) !== f.baseline) {
+      const known = live !== null && !!f.previous?.includes(sha(live.trim()));
+      if (t && f.baseline && live !== null && sha(live) !== f.baseline && !known) {
         report.push(`${label}: ATLANDI — canlı metin bu değişiklikten sonra değiştirilmiş (elle kontrol edin)`);
         continue;
       }
-      if (t && !f.baseline && live) {
+      if (t && !f.baseline && live && !known) {
         report.push(`${label}: ATLANDI — bu dilde beklenmeyen bir metin var`);
         continue;
       }
@@ -167,7 +172,7 @@ async function main() {
     if (!APPLY) return;
 
     for (const j of jobs) {
-      await savePageDraft(db, actor, { pageId: j.pageId, locale: j.locale, title: j.title, slug: j.slug, excerpt: j.excerpt, bodyHtml: j.bodyHtml, seoTitle: j.seoTitle, seoDescription: j.seoDescription, note: `Yasal metin güncellemesi 17.11.2026 (${LEGAL_REF})` });
+      await savePageDraft(db, actor, { pageId: j.pageId, locale: j.locale, title: j.title, slug: j.slug, excerpt: j.excerpt, bodyHtml: j.bodyHtml, seoTitle: j.seoTitle, seoDescription: j.seoDescription, note: `Yasal metin güncellemesi 2026-11 (${LEGAL_REF})` });
       await publishPage(db, actor, j.pageId, j.locale);
       console.log(`  yayınlandı: ${j.label}`);
     }
