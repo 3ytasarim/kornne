@@ -10,10 +10,11 @@ import { SITE } from "@/config/site";
 export type SettingDef = { label: string; group: "contact" | "social" | "company" | "commerce" | "merchant" | "operations"; kind: "text" | "textarea" | "email" | "tel" | "url" | "number"; publicWhen: "always" | "verified" | "never"; hint?: string; seed?: string };
 
 export const SETTING_DEFS = {
-  "contact.phoneDisplay": { label: "Telefon (görünen)", group: "contact", kind: "tel", publicWhen: "always", seed: SITE.phoneDisplay },
-  "contact.phoneE164": { label: "Telefon (arama bağlantısı, +90…)", group: "contact", kind: "tel", publicWhen: "always", seed: SITE.phoneE164 },
+  "contact.phoneDisplay": { label: "Telefon", group: "contact", kind: "tel", publicWhen: "always", hint: "Sitede görünen ve aranan numara (örn. +90 505 500 24 96 veya 0505 500 24 96).", seed: SITE.phoneDisplay },
+  // legacy: the call link is now derived from "Telefon"; only used when that value cannot be turned into a number
+  "contact.phoneE164": { label: "Telefon (arama bağlantısı, eski alan)", group: "contact", kind: "tel", publicWhen: "always", seed: SITE.phoneE164 },
   "contact.email": { label: "E-posta", group: "contact", kind: "email", publicWhen: "always", seed: SITE.email },
-  "contact.whatsapp": { label: "WhatsApp numarası (yalnız rakam, ülke koduyla)", group: "contact", kind: "tel", publicWhen: "always", seed: SITE.whatsappE164 },
+  "contact.whatsapp": { label: "WhatsApp numarası", group: "contact", kind: "tel", publicWhen: "always", hint: "Telefondan farklı olabilir (örn. +90 532 000 00 00 veya 0532 000 00 00).", seed: SITE.whatsappE164 },
   "contact.address": { label: "Adres", group: "contact", kind: "textarea", publicWhen: "always", seed: `${SITE.address.street}, ${SITE.address.locality}/${SITE.address.region}` },
   "social.instagram": { label: "Instagram", group: "social", kind: "url", publicWhen: "always", seed: SITE.social[0].url },
   "social.facebook": { label: "Facebook", group: "social", kind: "url", publicWhen: "always", seed: SITE.social[1].url },
@@ -58,6 +59,26 @@ export function settingProblem(key: SettingKey, value: string): string | null {
   if (def.kind === "url" && !/^https:\/\/[^\s]+$/.test(value)) return "https:// ile başlayan bir adres girin.";
   if (def.kind === "number" && !/^\d{1,5}$/.test(value)) return "Sayı girin.";
   if (key === "contact.phoneE164" && !/^\+\d{8,15}$/.test(value)) return "+ ve ülke koduyla girin (örn. +905…).";
-  if (key === "contact.whatsapp" && !/^\d{8,15}$/.test(value)) return "Yalnız rakam, ülke koduyla (örn. 905…).";
+  if ((key === "contact.whatsapp" || key === "contact.phoneDisplay") && !phoneToE164(value)) return "Geçerli bir telefon numarası girin (örn. +90 505 500 24 96 veya 0505 500 24 96).";
   return null;
+}
+
+/** "+90 505 500 24 96", "0505 500 24 96", "905055002496", "5055002496" → "+905055002496"; null when not a phone number. */
+export function phoneToE164(value: string | null | undefined): string | null {
+  const raw = (value ?? "").trim();
+  if (!raw || /[^\d\s+().-]/.test(raw)) return null;
+  let d = raw.replace(/\D/g, "");
+  if (raw.startsWith("00")) d = d.slice(2);
+  else if (!raw.startsWith("+")) {
+    if (/^0\d{10}$/.test(d)) d = `90${d.slice(1)}`; // Turkish national format 0XXX…
+    else if (/^[2-5]\d{9}$/.test(d)) d = `90${d}`; // Turkish number without the leading 0
+  }
+  return /^[1-9]\d{7,14}$/.test(d) ? `+${d}` : null;
+}
+
+/** Readable form of an E.164 number: Turkish numbers as "+90 505 500 24 96", others "+<digits>". */
+export function formatPhone(e164: string): string {
+  const d = e164.replace(/\D/g, "");
+  const tr = d.match(/^90(\d{3})(\d{3})(\d{2})(\d{2})$/);
+  return tr ? `+90 ${tr[1]} ${tr[2]} ${tr[3]} ${tr[4]}` : `+${d}`;
 }

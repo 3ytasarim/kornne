@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 
 /** wa.me link builder (Mezbaha src/lib/whatsapp.ts pattern). Number from settings; message localized. */
 export function whatsappHref(message?: string, number: string = SITE.whatsappE164): string {
-  return `https://wa.me/${number.replace(/D/g, "")}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
+  return `https://wa.me/${number.replace(/\D/g, "")}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
 }
 
 export function WhatsAppIcon({ className }: { className?: string }) {

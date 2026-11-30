@@ -55,7 +55,7 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/ileti
               <span>
                 <span className="block text-sm text-steel">{d.contact.whatsapp}</span>
                 <span className="font-semibold text-ink" dir="ltr">
-                  {contact.phoneDisplay}
+                  {contact.whatsappDisplay}
                 </span>
               </span>
             </a>

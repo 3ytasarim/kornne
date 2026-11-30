@@ -12,6 +12,9 @@ import { commerceGate } from "@/lib/commerce/gate";
 import { requireDb } from "@/lib/db";
 import { saveSettingAction, verifySettingAction } from "./actions";
 
+/** the call link now follows "Telefon"; the old separate link field is kept in the DB only as a fallback */
+const HIDDEN_KEYS = new Set<string>(["contact.phoneE164"]);
+
 export const metadata = { title: "Ayarlar" };
 const PUBLIC_LABEL = { always: "Vitrinde gösterilir (eski sitede yayınlanmış bilgi)", verified: "Yalnız doğrulanınca vitrinde", never: "Asla vitrinde gösterilmez" } as const;
 
@@ -30,7 +33,7 @@ export default async function SettingsPage() {
       {groups.map((g) => (
         <Card key={g} title={GROUP_LABELS[g]} className="mb-6">
           <ul className="divide-y divide-line">
-            {SETTING_KEYS.filter((k) => (SETTING_DEFS[k] as SettingDef).group === g).map((k) => {
+            {SETTING_KEYS.filter((k) => (SETTING_DEFS[k] as SettingDef).group === g && !HIDDEN_KEYS.has(k)).map((k) => {
               const def = SETTING_DEFS[k] as SettingDef;
               const row = rows.find((r) => r.key === k);
               const value = row ? String(row.value ?? "") : "";

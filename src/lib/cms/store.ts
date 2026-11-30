@@ -4,7 +4,7 @@ import { SITE } from "@/config/site";
 import { sanitizeRichText } from "@/lib/catalog/sanitize";
 import { prisma } from "@/lib/db";
 import { localizePath } from "@/lib/i18n/routes";
-import { SETTING_DEFS, type SettingKey } from "./settings";
+import { formatPhone, phoneToE164, SETTING_DEFS, type SettingKey } from "./settings";
 
 /**
  * Storefront view of the CMS. Reads ONLY published revisions, active menu items, banners inside their window and
@@ -185,11 +185,16 @@ export async function getContact() {
   const [phoneDisplay, phoneE164, email, whatsapp, address, instagram, facebook, youtube, legalName] = await Promise.all(
     (["contact.phoneDisplay", "contact.phoneE164", "contact.email", "contact.whatsapp", "contact.address", "social.instagram", "social.facebook", "social.youtube", "company.legalName"] as const).map((k) => getPublicSetting(k).catch(() => null)),
   );
+  // one number per channel: the call link always matches the shown phone number (the old separate link field is only a fallback)
+  const phone = phoneToE164(phoneDisplay) ?? phoneToE164(phoneE164) ?? SITE.phoneE164;
+  const wa = phoneToE164(whatsapp) ?? phoneToE164(SITE.whatsappE164)!;
   return {
-    phoneDisplay: phoneDisplay ?? SITE.phoneDisplay,
-    phoneE164: phoneE164 ?? SITE.phoneE164,
+    phoneDisplay: phoneDisplay?.trim() || formatPhone(phone),
+    phoneE164: phone,
     email: email ?? SITE.email,
-    whatsapp: whatsapp ?? SITE.whatsappE164,
+    /** digits only (wa.me format) */
+    whatsapp: wa.slice(1),
+    whatsappDisplay: formatPhone(wa),
     address: address ?? `${SITE.address.street}, ${SITE.address.locality}/${SITE.address.region}`,
     social: [
       { name: "Instagram", url: instagram },
